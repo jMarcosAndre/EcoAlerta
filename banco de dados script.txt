@@ -1,0 +1,208 @@
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+CREATE DATABASE IF NOT EXISTS `ecoalerta` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE `ecoalerta`;
+
+CREATE TABLE `denuncias` (
+  `id_denuncia` int NOT NULL,
+  `titulo` varchar(150) NOT NULL,
+  `descricao` text NOT NULL,
+  `data_denuncia` datetime DEFAULT CURRENT_TIMESTAMP,
+  `status` enum('enviada','em analise','resolvida','cancelada') DEFAULT 'enviada',
+  `ativo` tinyint(1) DEFAULT '1',
+  `id_usuario` int DEFAULT NULL,
+  `id_tipo` int DEFAULT NULL,
+  `data_atualizacao` datetime DEFAULT NULL,
+  `atualizado_por` int DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+DELIMITER $$
+CREATE TRIGGER `trg_log_denuncias_insert` AFTER INSERT ON `denuncias` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('denuncias', 'INSERT', NEW.id_denuncia, @usuario_logado);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `trg_log_denuncias_update` AFTER UPDATE ON `denuncias` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('denuncias', 'UPDATE', NEW.id_denuncia, @usuario_logado);
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `fotos_denuncia` (
+  `id_foto` int NOT NULL,
+  `id_denuncia` int DEFAULT NULL,
+  `caminho_imagem` varchar(255) NOT NULL,
+  `tipo_arquivo` varchar(50) DEFAULT NULL,
+  `tamanho_arquivo` int DEFAULT NULL,
+  `data_upload` datetime DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+DELIMITER $$
+CREATE TRIGGER `trg_log_fotos_insert` AFTER INSERT ON `fotos_denuncia` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('fotos_denuncia', 'INSERT', NEW.id_foto, @usuario_logado);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `trg_log_fotos_update` AFTER UPDATE ON `fotos_denuncia` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('fotos_denuncia', 'UPDATE', NEW.id_foto, @usuario_logado);
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `localizacoes` (
+  `id_localizacao` int NOT NULL,
+  `id_denuncia` int DEFAULT NULL,
+  `endereco` varchar(200) DEFAULT NULL,
+  `ponto_referencia` varchar(255) DEFAULT NULL,
+  `bairro` varchar(100) DEFAULT NULL,
+  `zona` varchar(50) DEFAULT NULL,
+  `cidade` varchar(100) DEFAULT NULL,
+  `estado` varchar(50) DEFAULT NULL,
+  `cep` varchar(20) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+DELIMITER $$
+CREATE TRIGGER `trg_log_localizacoes_insert` AFTER INSERT ON `localizacoes` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('localizacoes', 'INSERT', NEW.id_localizacao, @usuario_logado);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `trg_log_localizacoes_update` AFTER UPDATE ON `localizacoes` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('localizacoes', 'UPDATE', NEW.id_localizacao, @usuario_logado);
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `logs_sistema` (
+  `id_log` int NOT NULL,
+  `tabela` varchar(100) NOT NULL,
+  `operacao` enum('INSERT','UPDATE','DELETE') NOT NULL,
+  `id_registro` int NOT NULL,
+  `id_usuario` int DEFAULT NULL,
+  `data_operacao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+CREATE TABLE `tipos_problema` (
+  `id_tipo` int NOT NULL,
+  `nome_tipo` varchar(100) NOT NULL,
+  `descricao` text
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT INTO `tipos_problema` (`id_tipo`, `nome_tipo`, `descricao`) VALUES
+(1, 'Queimada', 'Queimada ilegal'),
+(2, 'Descarte de lixo', 'Lixo irregular'),
+(3, 'Poluição sonora', 'Barulho excessivo'),
+(4, 'Poluição da água', 'Contaminação hídrica');
+DELIMITER $$
+CREATE TRIGGER `trg_log_tipos_insert` AFTER INSERT ON `tipos_problema` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('tipos_problema', 'INSERT', NEW.id_tipo, @usuario_logado);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `trg_log_tipos_update` AFTER UPDATE ON `tipos_problema` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('tipos_problema', 'UPDATE', NEW.id_tipo, @usuario_logado);
+END
+$$
+DELIMITER ;
+
+CREATE TABLE `usuarios` (
+  `id_usuario` int NOT NULL,
+  `nome` varchar(100) NOT NULL,
+  `email` varchar(120) NOT NULL,
+  `senha` varchar(255) NOT NULL,
+  `tipo_usuario` enum('cidadao','administrador') DEFAULT 'cidadao',
+  `ativo` tinyint(1) DEFAULT '1',
+  `data_cadastro` datetime DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT INTO `usuarios` (`id_usuario`, `nome`, `email`, `senha`, `tipo_usuario`, `ativo`, `data_cadastro`) VALUES
+(1, 'Administrador', 'admin@email.com', '$2y$10$pzuX3MM2OhGVYnJ/ctYtKetqq5DJHmHtuOkKo5L1.OHQqWdteDUi.', 'administrador', 1, '2026-06-01 16:17:01');
+DELIMITER $$
+CREATE TRIGGER `trg_log_usuarios_insert` AFTER INSERT ON `usuarios` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('usuarios', 'INSERT', NEW.id_usuario, @usuario_logado);
+END
+$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `trg_log_usuarios_update` AFTER UPDATE ON `usuarios` FOR EACH ROW BEGIN
+  INSERT INTO logs_sistema (tabela, operacao, id_registro, id_usuario)
+  VALUES ('usuarios', 'UPDATE', NEW.id_usuario, @usuario_logado);
+END
+$$
+DELIMITER ;
+
+
+ALTER TABLE `denuncias`
+  ADD PRIMARY KEY (`id_denuncia`),
+  ADD KEY `id_usuario` (`id_usuario`),
+  ADD KEY `id_tipo` (`id_tipo`),
+  ADD KEY `atualizado_por` (`atualizado_por`),
+  ADD KEY `idx_status` (`status`),
+  ADD KEY `idx_data` (`data_denuncia`);
+
+ALTER TABLE `fotos_denuncia`
+  ADD PRIMARY KEY (`id_foto`),
+  ADD KEY `id_denuncia` (`id_denuncia`);
+
+ALTER TABLE `localizacoes`
+  ADD PRIMARY KEY (`id_localizacao`),
+  ADD KEY `id_denuncia` (`id_denuncia`);
+
+ALTER TABLE `logs_sistema`
+  ADD PRIMARY KEY (`id_log`),
+  ADD KEY `idx_tabela` (`tabela`),
+  ADD KEY `idx_operacao` (`operacao`),
+  ADD KEY `idx_usuario` (`id_usuario`);
+
+ALTER TABLE `tipos_problema`
+  ADD PRIMARY KEY (`id_tipo`);
+
+ALTER TABLE `usuarios`
+  ADD PRIMARY KEY (`id_usuario`),
+  ADD UNIQUE KEY `email` (`email`),
+  ADD KEY `idx_email` (`email`);
+
+
+ALTER TABLE `denuncias`
+  MODIFY `id_denuncia` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+ALTER TABLE `fotos_denuncia`
+  MODIFY `id_foto` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+ALTER TABLE `localizacoes`
+  MODIFY `id_localizacao` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+ALTER TABLE `logs_sistema`
+  MODIFY `id_log` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+ALTER TABLE `tipos_problema`
+  MODIFY `id_tipo` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+ALTER TABLE `usuarios`
+  MODIFY `id_usuario` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+
+ALTER TABLE `denuncias`
+  ADD CONSTRAINT `denuncias_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`),
+  ADD CONSTRAINT `denuncias_ibfk_2` FOREIGN KEY (`id_tipo`) REFERENCES `tipos_problema` (`id_tipo`),
+  ADD CONSTRAINT `denuncias_ibfk_3` FOREIGN KEY (`atualizado_por`) REFERENCES `usuarios` (`id_usuario`);
+
+ALTER TABLE `fotos_denuncia`
+  ADD CONSTRAINT `fotos_denuncia_ibfk_1` FOREIGN KEY (`id_denuncia`) REFERENCES `denuncias` (`id_denuncia`);
+
+ALTER TABLE `localizacoes`
+  ADD CONSTRAINT `localizacoes_ibfk_1` FOREIGN KEY (`id_denuncia`) REFERENCES `denuncias` (`id_denuncia`);
+COMMIT;
